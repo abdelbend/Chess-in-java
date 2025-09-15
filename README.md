@@ -10,6 +10,7 @@ A simple, full‑rules chess application written in Java/Swing with legal move g
 - Check, checkmate, stalemate detection; draw by agreement
 - Basic AI: depth‑limited minimax with alpha‑beta pruning and simple ordering
 - Visual highlights (green = quiet moves, red = captures)
+ - History: save games as JSON, load and review with playback controls (buttons and arrow keys)
 
 ## Project Structure
 
@@ -62,6 +63,43 @@ You need a Java 8+ JRE/JDK.
 - Menu `Game → New Game` resets the board. `Game → Offer Draw` proposes a draw (mutual in 1v1, auto-accept in vs. computer).
 - Promotion prompts to choose the new piece.
 
+## History & Playback
+
+- Save: Menu `History → Save Current Game…` to write a JSON file under `history/`.
+- Load: Menu `History → Load Game from History…` and pick a `.json` file.
+- Playback controls: toolbar at the top becomes visible after loading a game.
+  - Buttons: ⏮ start, ◀ previous, ▶ next, ⏭ end
+  - Keyboard: Left/Right to step one move; Home/End to jump
+- Exit playback: `History → Exit Playback` or `Game → New Game`.
+
+Files are placed in `history/` and named like `YYYYMMDD-HHMMSS-title-<uuid>.json`.
+
+### JSON Schema (per game)
+
+```
+{
+  "id": "<uuid>",
+  "title": "optional",
+  "createdAt": 1699999999999,
+  "mode": "1v1" | "1vComputer",
+  "humanIsWhite": true,
+  "result": "White wins" | "Black wins" | "Stalemate" | "Draw by agreement" | "",
+  "moves": [
+    {
+      "from": [c, r],
+      "to": [c, r],
+      "piece": "Pawn|Knight|Bishop|Rook|Queen|King",
+      "capture": null | "...",
+      "promotion": null | "Queen|Rook|Bishop|Knight",
+      "castle": "" | "K" | "Q",
+      "enPassant": true|false
+    }
+  ]
+}
+```
+
+Programmatic helpers: `HistoryManager.saveGame(GameRecord)`, `HistoryManager.loadGame(File)`, `Board.exportGameRecord(title)`, `Board.enterPlayback(record)`, `Board.exitPlayback()`, and `Board.playbackStart/Prev/Next/End()`.
+
 ## Rules and Logic
 
 - Move generation is two‑phase:
@@ -92,29 +130,4 @@ You need a Java 8+ JRE/JDK.
 - `main.MouseMov` — Mouse handler for selecting and moving pieces.
 - `pieces.*` — Piece subclasses implement pseudo‑legal moves and attacked squares; `Piece` handles sprite loading and drawing.
 
-## Running Tests (lightweight)
-
-A small, self‑contained test runner validates core rules:
-
-- Windows: `java -cp "src/out;src" main.TestRunner`
-- macOS/Linux: `java -cp "src/out:src" main.TestRunner`
-
-It checks initial setup, initial legal move count, basic turn enforcement, white king‑side castling, and a white en passant capture sequence.
-
-## Development Tips
-
-- IDEs: This folder includes IntelliJ project files (`.idea`, `*.iml`). Mark `src` as Sources Root and `src/res_pieces` as a Resources folder if you prefer IDE resource handling.
-- Classpath resources: The app loads `pieces.png` from the classpath at `/res_pieces/pieces.png` (fallback to `/pieces.png` or a relative file). Including `src` in the runtime classpath ensures it loads when running from source layout.
-- AI depth: Adjust the search depth in `Main` and `Board` where `AI.getBestMove(board, 3)` is called. Higher depths are stronger but slower.
-
-## Known Limitations
-
-- No 50‑move rule or threefold repetition detection.
-- No insufficient material/automatic draw adjudication beyond stalemate and agreement.
-- No move history/PGN export or clocks.
-- Font/encoding: The checkmate status text may show a replacement character on some systems; it’s cosmetic.
-
-## License
-
-No license file is present. If you intend to distribute or reuse this code, consider adding a suitable license.
 
